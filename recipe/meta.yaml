@@ -1,4 +1,4 @@
-{% set version = "1.0.1" %}
+{% set version = "1.1.0" %}
 {% set build = 0 %}
 
 # {{ PYTHON }} is not resolved properly in multi-output recipes...
@@ -12,13 +12,13 @@ package:
 
 source:
   - url: https://github.com/NVIDIA/nvmath-python/archive/refs/tags/v{{ ".".join(version.split(".")[:3]) }}.tar.gz
-    sha256: d21e7f16c9aea6d959f559bcdee5c0d9dbdafb8153c3cb9ab467989d3763521c
+    sha256: ac095b769562b9458fffc78a33a246d7767c471ed7ec9aa2101128c1c220eeaa
     patches:
       - patches/0002-Update-example-for-Windows.patch  # [win]
 
 build:
   number: {{ build }}
-  skip: true  # [py < 310 or py > 314 or osx or ppc64le or not (cuda_compiler_version or "").startswith("13")]
+  skip: true  # [py < 311 or py > 314 or osx or ppc64le or not (cuda_compiler_version or "").startswith("13")]
   # debugging skips:
   # skip: true  # [py != 310]
 
@@ -57,23 +57,21 @@ outputs:
         - {{ stdlib('c') }}
         - cross-python_{{ target_platform }}     # [build_platform != target_platform]
         - python                                 # [build_platform != target_platform]
-        - cython >=3.2.0                         # [build_platform != target_platform]
+        - cython >=3.3.0                         # [build_platform != target_platform]
       host:
         - cuda-version {{ cuda_compiler_version }}
-        - cython >=3.2.0
+        - cython >=3.3.0
         - pip
         - python
         - setuptools >=77.0.3
-        - tomli >=2.0.1  # [py < 311]
       run:
         - cuda-version >=12,<14.0a0
         # pyproject.toml/dependencies
         - cuda-bindings
         - cuda-core >=0.5.0,<2
-        - cuda-pathfinder >=1.5.1,<2.0
+        - cuda-pathfinder >=1.8.4,<2.0
         - numpy >=1.25,<3
         - python
-        - pywin32  # [win64]
       run_constrained:
         # pyproject.toml/project/dependency-groups/oldest
         - cupy >=12.1.0
@@ -88,13 +86,13 @@ outputs:
         - {{ pin_subpackage("nvmath-python-core", max_pin='x.x.x') }}
         # pyproject.toml/project/optional-dependencies/sysctkXX
         - cuda-bindings >=12.9.2,<14,!=13.0.0
-        - cutensor >=2.5.0,<3
+        - cutensor >=2.8.0,<3
         # pyproject.toml/project/optional-dependencies/cuXX
         - cuda-core
         - libcublas
         - cuda-nvrtc
         - cuda-cudart
-        - libcudss 0.8.*
+        - libcudss >=1.0,<2
         - libcufft
         - libcurand
         - libcusolver
@@ -106,6 +104,7 @@ outputs:
         - examples/sparse
         - examples/tensor
         - tests/example_tests
+        - tests/nvmath_tests/linalg/utils.py
       requires:
         - cupy
         - pip
@@ -131,12 +130,14 @@ outputs:
     requirements:
       run:
         - {{ pin_subpackage("nvmath-python", max_pin='x.x.x') }}
-        # pyproject.toml/project/optional-dependencies/numba
-        - cffi
+        # pyproject.toml/project/optional-dependencies/numba-cuda
         - llvmlite
         - numba
-        - numba-cuda >=0.28.1,<1
-        - numba-cuda-mlir >=0.4.1,<1  # [py >= 311]
+        - numba-cuda >=0.30.0,<1
+        - numpy <2.5
+        # pyproject.toml/project/optional-dependencies/numba-cuda-mlir
+        - cffi
+        - numba-cuda-mlir >=0.6.1,<1
 
   - name: nvmath-python-dx
     build:
@@ -155,6 +156,9 @@ outputs:
         - cuda-nvrtc !=12.4.*,!=12.5.0
         # Device APIs need headers for JIT compile
         - libcurand-dev
+      run_constrained:
+        # pyproject.toml/project/optional-dependencies/cutedsl
+        - nvidia-cutlass-dsl >=4.9.0.dev1,<5
     test:
       requires:
         - pip
@@ -197,7 +201,7 @@ outputs:
     requirements:
       run:
         - {{ pin_subpackage("nvmath-python-core", max_pin='x.x.x') }}
-        - mkl >=2024,<2027  # [x86_64 or linux64]
+        - mkl >=2024,<2027,!=2026.2.*  # [x86_64 or linux64]
         - libnvpl-fft0 >=0.3,<1  # [arm64 or aarch64]
         - libnvpl-blas0 >=0.3,<1  # [arm64 or aarch64]
     test:
@@ -205,6 +209,7 @@ outputs:
         - examples/fft/example*cpu_execution.py
         - examples/linalg/generic/matmul/example*cpu*.py
         - tests/example_tests
+        - tests/nvmath_tests/linalg/utils.py
       requires:
         - pip
         - pytest
@@ -216,7 +221,8 @@ outputs:
       commands:
         # - pip check
         - pytest tests/example_tests/fft_tests/ -k cpu -v -ra  # [is_gpu_available]
-        - pytest tests/example_tests/matmul_tests/ -k cpu -v -ra  # [is_gpu_available]
+        # cpu_inputs examples use CUDA execution (on CPU tensors), which needs CUDA-enabled torch
+        - pytest tests/example_tests/matmul_tests/ -k "cpu and not cpu_inputs" -v -ra  # [is_gpu_available]
     about:
       license: Apache-2.0
       license_file: LICENSE
@@ -233,11 +239,12 @@ outputs:
       run:
         - {{ pin_subpackage("nvmath-python-core", max_pin='x.x.x') }}
         - {{ pin_subpackage("nvmath-python", max_pin='x.x.x') }}
-        - nccl >=2.29.2
-        - nccl4py >=0.3.1,<0.4
-        - libcublasmp >=0.8.1,<0.10
+        - cutensor >=2.9.0,<3
+        - nccl >=2.29.7
+        - nccl4py >=0.3.1,<1.0
+        - libcublasmp >=0.8.1,<0.13
         - libcufftmp
-        - libcusolvermp0 >=0.8.0,<0.10
+        - libcusolvermp0 >=0.8.0,<0.11
         - libnvshmem3 >=3.2.5
       run_constrained:
         - libcublas !=13.0.0.*,!=13.0.1.*
