@@ -82,7 +82,7 @@ outputs:
 
   - name: nvmath-python
     build:
-      # cuTENSOR, cuDSS, numba and the CPU backends are not available on win-arm64
+      # cuTENSOR, cuDSS and the CPU backends are not available on win-arm64
       skip: true  # [win and arm64]
       force_ignore_keys:
         - pytorch
@@ -155,13 +155,13 @@ outputs:
 
   - name: nvmath-python-dx
     build:
-      # cuTENSOR, cuDSS, numba and the CPU backends are not available on win-arm64
-      skip: true  # [win and arm64]
       force_ignore_keys:
         - pytorch
     requirements:
       run:
-        - {{ pin_subpackage("nvmath-python", max_pin='x.x.x') }}
+        - {{ pin_subpackage("nvmath-python", max_pin='x.x.x') }}       # [not (win and arm64)]
+        # nvmath-python cannot be installed on win-arm64 (no cuTENSOR or cuDSS there)
+        - {{ pin_subpackage("nvmath-python-core", max_pin='x.x.x') }}  # [win and arm64]
         # brings numba and numba-cuda where they are available
         - {{ pin_subpackage("nvmath-python-numba", max_pin='x.x.x') }}
         # pyproject.toml/project/optional-dependencies/cu12-dx
@@ -179,7 +179,7 @@ outputs:
         - pytest  # [is_gpu_available]
         - cccl-python  # [is_gpu_available]
         - cffi  # [is_gpu_available]
-        - cupy  # [py < 315]
+        - cupy  # [py < 315 and not (win and arm64)]
         - scipy
         - psutil
       source_files:
@@ -210,7 +210,7 @@ outputs:
 
   - name: nvmath-python-cpu
     build:
-      # cuTENSOR, cuDSS, numba and the CPU backends are not available on win-arm64
+      # cuTENSOR, cuDSS and the CPU backends are not available on win-arm64
       skip: true  # [win and arm64]
       force_ignore_keys:
         - pytorch
