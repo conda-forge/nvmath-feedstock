@@ -1,5 +1,5 @@
 {% set version = "1.1.0" %}
-{% set build = 0 %}
+{% set build = 1 %}
 
 # {{ PYTHON }} is not resolved properly in multi-output recipes...
 {% set PYTHON = "python" %}
@@ -18,7 +18,7 @@ source:
 
 build:
   number: {{ build }}
-  skip: true  # [py < 311 or py > 314 or osx or ppc64le or not (cuda_compiler_version or "").startswith("13")]
+  skip: true  # [py < 311 or py > 315 or osx or ppc64le or not (cuda_compiler_version or "").startswith("13")]
   # debugging skips:
   # skip: true  # [py != 310]
 
@@ -128,13 +128,18 @@ outputs:
 
   - name: nvmath-python-numba
     requirements:
+      # Built per Python: numba-cuda has no Python 3.15 or free-threaded builds,
+      # so only numba-cuda-mlir is required there (as the [numba] extra does on 3.15).
+      host:
+        - python
       run:
+        - python
         - {{ pin_subpackage("nvmath-python", max_pin='x.x.x') }}
         # pyproject.toml/project/optional-dependencies/numba-cuda
-        - llvmlite
-        - numba
-        - numba-cuda >=0.30.0,<1
-        - numpy <2.5
+        - llvmlite                # [py < 315 and not is_freethreading]
+        - numba                   # [py < 315 and not is_freethreading]
+        - numba-cuda >=0.30.0,<1  # [py < 315 and not is_freethreading]
+        - numpy <2.5              # [py < 315 and not is_freethreading]
         # pyproject.toml/project/optional-dependencies/numba-cuda-mlir
         - cffi
         - numba-cuda-mlir >=0.6.1,<1
@@ -146,10 +151,8 @@ outputs:
     requirements:
       run:
         - {{ pin_subpackage("nvmath-python", max_pin='x.x.x') }}
+        # brings numba and numba-cuda where they are available
         - {{ pin_subpackage("nvmath-python-numba", max_pin='x.x.x') }}
-        # pyproject.toml/project/optional-dependencies/dx
-        - numba
-        - numba-cuda
         # pyproject.toml/project/optional-dependencies/cu12-dx
         - libmathdx >=0.3.1,<0.6.0,!=0.3.1.8
         - cuda-cccl >12.4.127
