@@ -106,10 +106,12 @@ outputs:
         - tests/example_tests
         - tests/nvmath_tests/linalg/utils.py
       requires:
-        - cupy
+        # CuPy for Python 3.15 needs nvmath-python-core first; drop the selector once it is built
+        - cupy  # [py < 315]
         - pip
         - pytest
-        - pytorch  # [not win]
+        # pytorch has no free-threaded builds
+        - pytorch  # [not win and not is_freethreading]
         - pytorch-gpu  # [not win and is_gpu_available]
         - scipy
       imports:
@@ -168,7 +170,7 @@ outputs:
         - pytest  # [is_gpu_available]
         - cccl-python  # [is_gpu_available]
         - cffi  # [is_gpu_available]
-        - cupy
+        - cupy  # [py < 315]
         - scipy
         - psutil
       source_files:
@@ -216,7 +218,7 @@ outputs:
       requires:
         - pip
         - pytest
-        - pytorch  # [not win]
+        - pytorch  # [not win and not is_freethreading]
       imports:
         - nvmath
         - nvmath.fft
@@ -235,7 +237,8 @@ outputs:
 
   - name: nvmath-python-distributed
     build:
-      skip: true  # [win]
+      # nccl4py has no Python 3.15 builds
+      skip: true  # [win or py > 314]
       force_ignore_keys:
         - pytorch
     requirements:
@@ -259,7 +262,7 @@ outputs:
         - openmpi
         - pip
         - pytest
-        - pytorch  # [not win]
+        - pytorch  # [not win and not is_freethreading]
         - pytorch-gpu  # [not win and is_gpu_available]
         # - cuda-core >=1.2
       imports:
