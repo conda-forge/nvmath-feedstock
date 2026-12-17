@@ -39,7 +39,7 @@ outputs:
       script:
         - export CUDA_PATH=$BUILD_PREFIX/targets/x86_64-linux/   # [linux64]
         - export CUDA_PATH=$BUILD_PREFIX/targets/sbsa-linux/     # [aarch64]
-        - set CUDA_PATH=%BUILD_PREFIX%\Library                   # [win64]
+        - set CUDA_PATH=%BUILD_PREFIX%\Library                   # [win]
         - >-
           {{ PYTHON }} -m pip install --no-deps --no-build-isolation -v .
       ignore_run_exports:
@@ -76,9 +76,14 @@ outputs:
         # pyproject.toml/project/dependency-groups/oldest
         - cupy >=12.1.0
         - pytorch >=2.1.0
+    test:
+      imports:
+        - nvmath
 
   - name: nvmath-python
     build:
+      # cuTENSOR, cuDSS, numba and the CPU backends are not available on win-arm64
+      skip: true  # [win and arm64]
       force_ignore_keys:
         - pytorch
     requirements:
@@ -129,6 +134,9 @@ outputs:
         - pytest tests/example_tests/tensor_tests/ -k "example01" -v -ra  # [is_gpu_available]
 
   - name: nvmath-python-numba
+    build:
+      # cuTENSOR, cuDSS, numba and the CPU backends are not available on win-arm64
+      skip: true  # [win and arm64]
     requirements:
       # Built per Python: numba-cuda has no Python 3.15 or free-threaded builds,
       # so only numba-cuda-mlir is required there (as the [numba] extra does on 3.15).
@@ -148,6 +156,8 @@ outputs:
 
   - name: nvmath-python-dx
     build:
+      # cuTENSOR, cuDSS, numba and the CPU backends are not available on win-arm64
+      skip: true  # [win and arm64]
       force_ignore_keys:
         - pytorch
     requirements:
@@ -201,6 +211,8 @@ outputs:
 
   - name: nvmath-python-cpu
     build:
+      # cuTENSOR, cuDSS, numba and the CPU backends are not available on win-arm64
+      skip: true  # [win and arm64]
       force_ignore_keys:
         - pytorch
     requirements:
