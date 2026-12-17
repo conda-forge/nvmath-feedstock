@@ -134,22 +134,21 @@ outputs:
         - pytest tests/example_tests/tensor_tests/ -k "example01" -v -ra  # [is_gpu_available]
 
   - name: nvmath-python-numba
-    build:
-      # cuTENSOR, cuDSS, numba and the CPU backends are not available on win-arm64
-      skip: true  # [win and arm64]
     requirements:
-      # Built per Python: numba-cuda has no Python 3.15 or free-threaded builds,
+      # Built per Python: numba-cuda has no Python 3.15, free-threaded or win-arm64 builds,
       # so only numba-cuda-mlir is required there (as the [numba] extra does on 3.15).
       host:
         - python
       run:
         - python
-        - {{ pin_subpackage("nvmath-python", max_pin='x.x.x') }}
+        - {{ pin_subpackage("nvmath-python", max_pin='x.x.x') }}       # [not (win and arm64)]
+        # nvmath-python cannot be installed on win-arm64 (no cuTENSOR or cuDSS there)
+        - {{ pin_subpackage("nvmath-python-core", max_pin='x.x.x') }}  # [win and arm64]
         # pyproject.toml/project/optional-dependencies/numba-cuda
-        - llvmlite                # [py < 315 and not is_freethreading]
-        - numba                   # [py < 315 and not is_freethreading]
-        - numba-cuda >=0.30.0,<1  # [py < 315 and not is_freethreading]
-        - numpy <2.5              # [py < 315 and not is_freethreading]
+        - llvmlite                # [py < 315 and not is_freethreading and not (win and arm64)]
+        - numba                   # [py < 315 and not is_freethreading and not (win and arm64)]
+        - numba-cuda >=0.30.0,<1  # [py < 315 and not is_freethreading and not (win and arm64)]
+        - numpy <2.5              # [py < 315 and not is_freethreading and not (win and arm64)]
         # pyproject.toml/project/optional-dependencies/numba-cuda-mlir
         - cffi
         - numba-cuda-mlir >=0.6.1,<1
