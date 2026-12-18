@@ -2,7 +2,3 @@ is_gpu_available:
   - false
 # For testing locally
   # - true
-
-# conda-forge's global pinning enables CUDA builds on win-64 only
-cuda_compiler_version:  # [win and arm64]
-  - 13.4                # [win and arm64]

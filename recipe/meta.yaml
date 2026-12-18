@@ -82,7 +82,7 @@ outputs:
 
   - name: nvmath-python
     build:
-      # cuTENSOR, cuDSS and the CPU backends are not available on win-arm64
+      # cuTENSOR and cuDSS are not available on win-arm64
       skip: true  # [win and arm64]
       force_ignore_keys:
         - pytorch
@@ -134,34 +134,35 @@ outputs:
         - pytest tests/example_tests/tensor_tests/ -k "example01" -v -ra  # [is_gpu_available]
 
   - name: nvmath-python-numba
+    build:
+      # requires nvmath-python, which is not available on win-arm64
+      skip: true  # [win and arm64]
     requirements:
-      # Built per Python: numba-cuda has no Python 3.15, free-threaded or win-arm64 builds,
+      # Built per Python: numba-cuda has no Python 3.15 or free-threaded builds,
       # so only numba-cuda-mlir is required there (as the [numba] extra does on 3.15).
       host:
         - python
       run:
         - python
-        - {{ pin_subpackage("nvmath-python", max_pin='x.x.x') }}       # [not (win and arm64)]
-        # nvmath-python cannot be installed on win-arm64 (no cuTENSOR or cuDSS there)
-        - {{ pin_subpackage("nvmath-python-core", max_pin='x.x.x') }}  # [win and arm64]
+        - {{ pin_subpackage("nvmath-python", max_pin='x.x.x') }}
         # pyproject.toml/project/optional-dependencies/numba-cuda
-        - llvmlite                # [py < 315 and not is_freethreading and not (win and arm64)]
-        - numba                   # [py < 315 and not is_freethreading and not (win and arm64)]
-        - numba-cuda >=0.30.0,<1  # [py < 315 and not is_freethreading and not (win and arm64)]
-        - numpy <2.5              # [py < 315 and not is_freethreading and not (win and arm64)]
+        - llvmlite                # [py < 315 and not is_freethreading]
+        - numba                   # [py < 315 and not is_freethreading]
+        - numba-cuda >=0.30.0,<1  # [py < 315 and not is_freethreading]
+        - numpy <2.5              # [py < 315 and not is_freethreading]
         # pyproject.toml/project/optional-dependencies/numba-cuda-mlir
         - cffi
         - numba-cuda-mlir >=0.6.1,<1
 
   - name: nvmath-python-dx
     build:
+      # requires nvmath-python, which is not available on win-arm64
+      skip: true  # [win and arm64]
       force_ignore_keys:
         - pytorch
     requirements:
       run:
-        - {{ pin_subpackage("nvmath-python", max_pin='x.x.x') }}       # [not (win and arm64)]
-        # nvmath-python cannot be installed on win-arm64 (no cuTENSOR or cuDSS there)
-        - {{ pin_subpackage("nvmath-python-core", max_pin='x.x.x') }}  # [win and arm64]
+        - {{ pin_subpackage("nvmath-python", max_pin='x.x.x') }}
         # brings numba and numba-cuda where they are available
         - {{ pin_subpackage("nvmath-python-numba", max_pin='x.x.x') }}
         # pyproject.toml/project/optional-dependencies/cu12-dx
@@ -179,7 +180,7 @@ outputs:
         - pytest  # [is_gpu_available]
         - cccl-python  # [is_gpu_available]
         - cffi  # [is_gpu_available]
-        - cupy  # [py < 315 and not (win and arm64)]
+        - cupy  # [py < 315]
         - scipy
         - psutil
       source_files:
@@ -210,7 +211,7 @@ outputs:
 
   - name: nvmath-python-cpu
     build:
-      # cuTENSOR, cuDSS and the CPU backends are not available on win-arm64
+      # neither MKL nor NVPL is available on win-arm64
       skip: true  # [win and arm64]
       force_ignore_keys:
         - pytorch
