@@ -274,7 +274,7 @@ jobs:
             resize_partitions: False
             runs_on: ['windows-2022']
             tools_install_dir: D:\Miniforge
-          - CONFIG: win_arm64_python3.14.____cp314
+          - CONFIG: win_arm64_c_compiler_version2026cuda_compiler_version13.4cxx_compiler_version2026python3.14.____cp314
             STORE_BUILD_ARTIFACTS: False
             UPLOAD_PACKAGES: True
             build_platform: win-arm64
@@ -286,7 +286,7 @@ jobs:
             resize_partitions: False
             runs_on: ['windows-11-arm']
             tools_install_dir: C:\Miniforge
-          - CONFIG: win_arm64_python3.14.____cp314t
+          - CONFIG: win_arm64_c_compiler_version2026cuda_compiler_version13.4cxx_compiler_version2026python3.14.____cp314t
             STORE_BUILD_ARTIFACTS: False
             UPLOAD_PACKAGES: True
             build_platform: win-arm64
@@ -298,7 +298,7 @@ jobs:
             resize_partitions: False
             runs_on: ['windows-11-arm']
             tools_install_dir: C:\Miniforge
-          - CONFIG: win_arm64_python3.15.____cp315
+          - CONFIG: win_arm64_c_compiler_version2026cuda_compiler_version13.4cxx_compiler_version2026python3.15.____cp315
             STORE_BUILD_ARTIFACTS: False
             UPLOAD_PACKAGES: True
             build_platform: win-arm64
@@ -310,7 +310,7 @@ jobs:
             resize_partitions: False
             runs_on: ['windows-11-arm']
             tools_install_dir: C:\Miniforge
-          - CONFIG: win_arm64_python3.15.____cp315t
+          - CONFIG: win_arm64_c_compiler_version2026cuda_compiler_version13.4cxx_compiler_version2026python3.15.____cp315t
             STORE_BUILD_ARTIFACTS: False
             UPLOAD_PACKAGES: True
             build_platform: win-arm64
