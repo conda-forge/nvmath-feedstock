@@ -1,5 +1,5 @@
 {% set version = "1.1.0" %}
-{% set build = 0 %}
+{% set build = 1 %}
 
 # {{ PYTHON }} is not resolved properly in multi-output recipes...
 {% set PYTHON = "python" %}
@@ -18,7 +18,7 @@ source:
 
 build:
   number: {{ build }}
-  skip: true  # [py < 311 or py > 314 or osx or ppc64le or not (cuda_compiler_version or "").startswith("13")]
+  skip: true  # [py < 311 or py > 315 or osx or ppc64le or not (cuda_compiler_version or "").startswith("13")]
   # debugging skips:
   # skip: true  # [py != 310]
 
@@ -39,7 +39,7 @@ outputs:
       script:
         - export CUDA_PATH=$BUILD_PREFIX/targets/x86_64-linux/   # [linux64]
         - export CUDA_PATH=$BUILD_PREFIX/targets/sbsa-linux/     # [aarch64]
-        - set CUDA_PATH=%BUILD_PREFIX%\Library                   # [win64]
+        - set CUDA_PATH=%BUILD_PREFIX%\Library                   # [win]
         - >-
           {{ PYTHON }} -m pip install --no-deps --no-build-isolation -v .
       ignore_run_exports:
@@ -76,9 +76,14 @@ outputs:
         # pyproject.toml/project/dependency-groups/oldest
         - cupy >=12.1.0
         - pytorch >=2.1.0
+    test:
+      imports:
+        - nvmath
 
   - name: nvmath-python
     build:
+      # cuTENSOR and cuDSS are not available on win-arm64
+      skip: true  # [win and arm64]
       force_ignore_keys:
         - pytorch
     requirements:
@@ -106,10 +111,12 @@ outputs:
         - tests/example_tests
         - tests/nvmath_tests/linalg/utils.py
       requires:
-        - cupy
+        # CuPy for Python 3.15 needs nvmath-python-core first; drop the selector once it is built
+        - cupy  # [py < 315]
         - pip
         - pytest
-        - pytorch  # [not win]
+        # pytorch has no free-threaded builds
+        - pytorch  # [not win and not is_freethreading]
         - pytorch-gpu  # [not win and is_gpu_available]
         - scipy
       imports:
@@ -127,29 +134,37 @@ outputs:
         - pytest tests/example_tests/tensor_tests/ -k "example01" -v -ra  # [is_gpu_available]
 
   - name: nvmath-python-numba
+    build:
+      # requires nvmath-python, which is not available on win-arm64
+      skip: true  # [win and arm64]
     requirements:
+      # Built per Python: numba-cuda has no Python 3.15 or free-threaded builds,
+      # so only numba-cuda-mlir is required there (as the [numba] extra does on 3.15).
+      host:
+        - python
       run:
+        - python
         - {{ pin_subpackage("nvmath-python", max_pin='x.x.x') }}
         # pyproject.toml/project/optional-dependencies/numba-cuda
-        - llvmlite
-        - numba
-        - numba-cuda >=0.30.0,<1
-        - numpy <2.5
+        - llvmlite                # [py < 315 and not is_freethreading]
+        - numba                   # [py < 315 and not is_freethreading]
+        - numba-cuda >=0.30.0,<1  # [py < 315 and not is_freethreading]
+        - numpy <2.5              # [py < 315 and not is_freethreading]
         # pyproject.toml/project/optional-dependencies/numba-cuda-mlir
         - cffi
         - numba-cuda-mlir >=0.6.1,<1
 
   - name: nvmath-python-dx
     build:
+      # requires nvmath-python, which is not available on win-arm64
+      skip: true  # [win and arm64]
       force_ignore_keys:
         - pytorch
     requirements:
       run:
         - {{ pin_subpackage("nvmath-python", max_pin='x.x.x') }}
+        # brings numba and numba-cuda where they are available
         - {{ pin_subpackage("nvmath-python-numba", max_pin='x.x.x') }}
-        # pyproject.toml/project/optional-dependencies/dx
-        - numba
-        - numba-cuda
         # pyproject.toml/project/optional-dependencies/cu12-dx
         - libmathdx >=0.3.1,<0.6.0,!=0.3.1.8
         - cuda-cccl >12.4.127
@@ -165,7 +180,7 @@ outputs:
         - pytest  # [is_gpu_available]
         - cccl-python  # [is_gpu_available]
         - cffi  # [is_gpu_available]
-        - cupy
+        - cupy  # [py < 315]
         - scipy
         - psutil
       source_files:
@@ -196,6 +211,8 @@ outputs:
 
   - name: nvmath-python-cpu
     build:
+      # neither MKL nor NVPL is available on win-arm64
+      skip: true  # [win and arm64]
       force_ignore_keys:
         - pytorch
     requirements:
@@ -213,7 +230,8 @@ outputs:
       requires:
         - pip
         - pytest
-        - pytorch  # [not win]
+        # on linux-64 the only pytorch for Python 3.15 needs mkl 2026.2, which is excluded above
+        - pytorch  # [not win and not is_freethreading and not (linux64 and py == 315)]
       imports:
         - nvmath
         - nvmath.fft
@@ -232,7 +250,8 @@ outputs:
 
   - name: nvmath-python-distributed
     build:
-      skip: true  # [win]
+      # nccl4py has no Python 3.15 builds
+      skip: true  # [win or py > 314]
       force_ignore_keys:
         - pytorch
     requirements:
@@ -256,7 +275,7 @@ outputs:
         - openmpi
         - pip
         - pytest
-        - pytorch  # [not win]
+        - pytorch  # [not win and not is_freethreading]
         - pytorch-gpu  # [not win and is_gpu_available]
         # - cuda-core >=1.2
       imports:
